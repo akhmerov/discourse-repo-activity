@@ -218,7 +218,12 @@ module DiscourseRepoActivity
       message
         .message
         .lines
-        .map { |line| line.sub(/\A(?:@\S+ )?#{Regexp.escape(prefix)}[^\n]+/, replacement) }
+        .map do |line|
+          line.sub(/\A(@\S+ )?#{Regexp.escape(prefix)}[^\n]+/) do
+            # A still-failing incident keeps the mention of the person it pinged.
+            ref.ci_state == "success" ? replacement : "#{$1}#{replacement}"
+          end
+        end
         .join
     end
 

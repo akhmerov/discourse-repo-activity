@@ -124,6 +124,18 @@ RSpec.describe DiscourseRepoActivity::Announcer do
     expect(Chat::Message.where(chat_channel: channel).sole.message).not_to include("@Alice")
   end
 
+  it "keeps the pusher mention when a later failure rewrites the alert" do
+    repo_process(connection, repo_parse(connection, "github_push", "push"))
+    workflow
+    announce
+    message = Chat::Message.where(chat_channel: channel, user: bot).sole
+    expect(message.message).to include("@Alice CI failing on main")
+    workflow(sha: "b" * 40)
+    announce
+    expect(message.reload.message).to include("@Alice CI failing on main")
+    expect(message.message).to include("bbbbbbbb")
+  end
+
   it "keeps non-default and PR CI quiet" do
     workflow(head_branch: "feature")
     workflow(pull_requests: [{ "number" => 8, "base" => { "repo" => { "id" => 42 } } }])
