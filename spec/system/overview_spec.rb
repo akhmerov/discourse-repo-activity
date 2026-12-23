@@ -130,7 +130,9 @@ RSpec.describe "Workspace repository overview" do
   it "uses snapshot bus cursors and chunks 201 channels without replay or losing rows" do
     visit("/latest")
     sizes = []
-    page.driver.with_playwright_page do |browser|
+    browser_page_method =
+      page.driver.respond_to?(:with_browser_page) ? :with_browser_page : :with_playwright_page
+    page.driver.public_send(browser_page_method) do |browser|
       pattern = %r{/repo-activity/overview\.json}
       browser.route(
         pattern,
